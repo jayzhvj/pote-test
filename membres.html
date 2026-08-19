@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Détail du membre - Confrérie</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      margin: 0;
+      background-color: #f9f9fb;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      background-color: #e6f0ff;
+      padding: 15px 25px;
+      border-bottom: 1px solid #ccc;
+      position: relative;
+    }
+
+    header img {
+      height: 80px;
+      margin-right: 20px;
+    }
+
+    .title-block {
+      flex-grow: 1;
+    }
+
+    .title-block h1 {
+      margin: 0;
+      font-size: 24px;
+      color: #003366;
+    }
+
+    .title-block p {
+      margin: 4px 0;
+      color: #333;
+    }
+
+    .logout {
+      background: linear-gradient(to bottom right, violet, pink);
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      padding: 10px 15px;
+      color: #000;
+      text-align: center;
+    }
+
+    .logout button {
+      margin-top: 5px;
+      padding: 6px 12px;
+      font-size: 14px;
+      border: none;
+      border-radius: 5px;
+      background-color: white;
+      cursor: pointer;
+    }
+
+    h2 {
+      font-size: 26px;
+      color: #003366;
+      margin: 30px auto 20px;
+      text-align: center;
+    }
+
+    .fiche-container {
+      max-width: 1000px;
+      margin: 0 auto 30px;
+      background-color: #ffffff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    th,
+    td {
+      border: 1px solid #ddd;
+      padding: 12px 16px;
+      text-align: left;
+    }
+
+    th {
+      background-color: #005a9c;
+      color: white;
+      cursor: pointer;
+    }
+
+    tr:nth-child(even) {
+      background-color: #f1f5fa;
+    }
+
+    tr:hover {
+      background-color: #e0ebf5;
+    }
+
+    .button-container {
+      text-align: center;
+      margin: 40px 0;
+    }
+
+    .button-container button {
+      font-size: 16px;
+      padding: 10px 20px;
+      border: 1px solid #888;
+      border-radius: 6px;
+      background-color: #d9e6f7;
+      cursor: pointer;
+      margin: 10px;
+      transition: background-color 0.3s ease;
+    }
+
+    .button-container button:hover {
+      background-color: #c2d9f0;
+    }
+
+    tr.membre-inactif {
+      background-color: #e5e5e5 !important;
+      color: #777;
+    }
+
+    tr.membre-inactif:hover {
+      background-color: #d8d8d8 !important;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <a href="index.html">
+      <img src="photos/logo.png" alt="Logo">
+    </a>
+
+    <div class="title-block">
+      <h1>Confrérie des Potes-au-feu</h1>
+      <p>Confrérie bachique et gastronomique depuis 1963</p>
+      <p>Membre FIBC et FSCBG</p>
+    </div>
+    <div class="logout">
+      Bienvenue <b id="usernameSpan">utilisateur</b>!<br>
+      <button onclick="logout()">Déconnexion</button>
+    </div>
+  </header>
+
+  <h2>Liste des membres de la Commanderie</h2>
+  <div style="text-align:center; margin-bottom: 20px;">
+    <div style="text-align:center; margin-bottom: 20px;">
+      <input type="text" id="searchInput" placeholder="Rechercher par nom ou prénom..."
+        style="padding: 8px; width: 300px; border-radius: 5px; border: 1px solid #ccc;">
+
+      <select id="fonctionFilter"
+        style="padding: 8px; width: 220px; border-radius: 5px; border: 1px solid #ccc; margin-left: 10px;">
+        <option value="">Toutes les fonctions</option>
+        <option value="CH">Chancelier</option>
+        <option value="AG">Argentier</option>
+        <option value="P">Pote actif</option>
+        <option value="CO">Commandeur</option>
+        <option value="VCO">Vice-commandeur</option>
+        <option value="FP">Futur pote</option>
+        <option value="PC">Pote en congé</option>
+        <option value="AP">Ami pote</option>
+        <option value="PH">Pote honoraire</option>
+      </select>
+    </div>
+
+    <div class="fiche-container" id="fiche">Chargement...</div>
+
+    <div class="button-container">
+      <button onclick="window.location.href='commanderies.html'">Retour à la liste des commanderies</button>
+      <button onclick="window.location.href='index.html'">Retour au menu principal</button>
+    </div>
+
+    <script>
+      // Authentification
+      fetch('/api/userinfo')
+        .then(res => {
+          if (!res.ok) window.location.href = "login.html";
+          return res.json();
+        })
+        .then(data => {
+          if (data?.username) {
+            document.getElementById("usernameSpan").textContent = data.username;
+          }
+        })
+        .catch(() => window.location.href = "login.html");
+
+      function getCookie(name) {
+        const cookies = document.cookie.split(';');
+        for (let cookie of cookies) {
+          const [key, value] = cookie.trim().split('=');
+          if (key === name) return decodeURIComponent(value);
+        }
+        return null;
+      }
+
+      function logout() {
+        window.location.href = "/api/logout";
+      }
+
+      // Chargement des membres
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get("id");
+      const fonctions = {
+        "CH": "Chancelier", "AG": "Argentier", "P": "Pote actif", "CO": "Commandeur",
+        "VCO": "Vice-commandeur", "FP": "Futur pote", "PC": "Pote en congé",
+        "AP": "Ami pote", "PH": "Pote honoraire"
+      };
+
+      fetch(`/api/membres?id=${id}`)
+        .then(res => res.json())
+        .then(membres => {
+          const fiche = document.getElementById("fiche");
+          fiche.innerHTML = '';
+
+          if (!membres || membres.length === 0) {
+            fiche.textContent = "Aucun membre trouvé.";
+            return;
+          }
+          // Membres actifs en premier, membres inactifs en dernier
+          membres.sort((a, b) => {
+            return Number(a.decQuit || 0) - Number(b.decQuit || 0);
+          });
+          const table = document.createElement("table");
+          const thead = document.createElement("thead");
+          thead.innerHTML = `
+          <tr>
+            <th data-key="ID">ID</th>
+            <th data-key="commanderie">Confrérie</th>
+            <th data-key="nom">Nom</th>
+            <th data-key="prenom">Prénom</th>
+            <th data-key="fonction_abr">Fonction</th>
+            <th data-key="decQuit">Membre actif ?</th>          
+          </tr>
+        `;
+          table.appendChild(thead);
+
+          const tbody = document.createElement("tbody");
+
+          function renderRows(data) {
+            tbody.innerHTML = '';
+            data.forEach(membre => {
+              const row = document.createElement("tr");
+              if (Number(membre.decQuit) === 1) {
+                row.classList.add("membre-inactif");
+              }
+              row.innerHTML = `
+              <td>${membre.ID}</td>
+              <td>${membre.commanderie}</td>
+              <td>${membre.nom}</td>
+              <td>${membre.prenom}</td>
+              <td>${fonctions[membre.fonction_abr] || membre.fonction_abr || ''}</td>
+              <td>${membre.decQuit == 1 ? 'Non' : 'Oui'}</td>            
+              `;
+              row.style.cursor = "pointer";
+              row.addEventListener("click", () => {
+                window.location.href = `membre.html?id=${membre.ID}`;
+              });
+              tbody.appendChild(row);
+            });
+          }
+
+          renderRows(membres);
+          // Recherche + filtre fonction
+          const searchInput = document.getElementById("searchInput");
+          const fonctionFilter = document.getElementById("fonctionFilter");
+
+          function applyFilters() {
+            const query = searchInput.value.trim().toLowerCase();
+            const selectedFonction = fonctionFilter.value;
+
+            const filtered = membres.filter(membre => {
+              const nom = (membre.nom || '').toLowerCase();
+              const prenom = (membre.prenom || '').toLowerCase();
+              const matchSearch = nom.includes(query) || prenom.includes(query);
+              const matchFonction = !selectedFonction || membre.fonction_abr === selectedFonction;
+
+              return matchSearch && matchFonction;
+            });
+
+            renderRows(filtered);
+          }
+
+          searchInput.addEventListener("input", applyFilters);
+          fonctionFilter.addEventListener("change", applyFilters);
+
+          table.appendChild(tbody);
+          fiche.appendChild(table);
+
+          let sortDirection = 1;
+          let currentKey = '';
+
+          thead.querySelectorAll("th").forEach(th => {
+            th.addEventListener("click", () => {
+              const key = th.dataset.key;
+              if (currentKey === key) {
+                sortDirection *= -1;
+              } else {
+                currentKey = key;
+                sortDirection = 1;
+              }
+
+              membres.sort((a, b) => {
+                let valA = a[key] ?? '';
+                let valB = b[key] ?? '';
+
+                if (!isNaN(valA) && !isNaN(valB)) {
+                  valA = Number(valA);
+                  valB = Number(valB);
+                } else {
+                  valA = valA.toString().toLowerCase();
+                  valB = valB.toString().toLowerCase();
+                }
+
+                return (valA < valB ? -1 : valA > valB ? 1 : 0) * sortDirection;
+              });
+
+              renderRows(membres);
+            });
+          });
+        })
+        .catch(err => {
+          console.error("Erreur récupération des membres:", err);
+          document.getElementById("fiche").textContent = "Erreur de récupération des données.";
+        });
+    </script>
+</body>
+
+</html>
